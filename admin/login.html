@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Login Admin — Arsen Store</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <script src="../js/theme.js"></script>
+</head>
+<body class="login-body">
+  <button type="button" class="icon-btn theme-toggle login-theme" data-theme-toggle aria-label="Ganti tema">
+    <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+  </button>
+
+  <main class="login-card">
+    <a class="logo" href="../index.html"><span class="logo-mark"><span data-icon="shopping-bag" data-size="18"></span></span><span class="logo-text">Arsen Store</span></a>
+    <div class="login-head">
+      <p class="section-index">Admin Panel</p>
+      <h1>Masuk untuk mengelola toko</h1>
+    </div>
+
+    <div class="notice" id="configNotice" hidden>
+      <span data-icon="alert-triangle" data-size="18"></span>
+      <p><strong>Firebase belum dikonfigurasi.</strong> Login admin memerlukan Firebase Authentication. Isi <code>js/firebase-config.js</code> terlebih dahulu (lihat README).</p>
+    </div>
+    <div class="notice" id="deniedNotice" hidden>
+      <span data-icon="lock" data-size="18"></span>
+      <p>Akun ini tidak terdaftar sebagai admin.</p>
+    </div>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input class="input" id="email" type="email" autocomplete="username" placeholder="admin@email.com" required>
+        <p class="field-error" id="emailError"></p>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input class="input" id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <p class="field-error" id="passwordError"></p>
+      </div>
+      <p class="form-error" id="formError" role="alert"></p>
+      <button class="btn btn-primary btn-lg btn-block" id="loginBtn" type="submit">Masuk</button>
+    </form>
+    <a class="back-link" href="../index.html"><span data-icon="arrow-left" data-size="16"></span>Kembali ke toko</a>
+  </main>
+
+  <script type="module" src="../js/admin-login.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// ARSEN STORE — Firestore Security Rules
+// - Pengunjung: hanya BACA produk & pengaturan (data publik).
+// - Admin (UID terdaftar di koleksi /admins): tambah/ubah/hapus produk & pengaturan.
+// - Koleksi /admins tidak dapat ditulis dari client (dibuat manual via Console).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function validProduct(d) {
+      return d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+        && d.category is string && d.category.size() >= 2 && d.category.size() <= 40
+        && d.price is number && d.price >= 0 && d.price <= 100000000
+        && (!('stock' in d) || (d.stock is int && d.stock >= 0 && d.stock <= 100000))
+        && d.description is string && d.description.size() <= 2000
+        && d.imageUrl is string && d.imageUrl.size() <= 2000
+        && d.status in ['available', 'soldout'];
+    }
+
+    function validSettings(d) {
+      return d.storeName is string && d.storeName.size() >= 2 && d.storeName.size() <= 60
+        && d.storeDescription is string && d.storeDescription.size() <= 300
+        && d.whatsappNumber is string && d.whatsappNumber.size() <= 15
+        && d.contactInformation is map;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() && validProduct(request.resource.data);
+      allow update: if isAdmin() && validProduct(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && docId == 'site' && validSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Admin hanya boleh membaca dokumen miliknya sendiri (untuk cek hak akses).
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Semua koleksi lain ditolak.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

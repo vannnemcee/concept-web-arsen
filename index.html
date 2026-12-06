@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arsen Store — Premium Digital Experience</title>
+  <meta name="description" content="Arsen Store: toko digital produk akun premium dengan pemesanan mudah lewat WhatsApp.">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="demo-banner" id="demoBanner" hidden>
+    <strong>MODE DEMO</strong>
+    <span>Firebase belum dikonfigurasi. Produk di bawah adalah data contoh lokal (read-only). Isi <code>js/firebase-config.js</code> untuk memakai data asli.</span>
+  </div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container nav">
+      <a class="logo" href="index.html" aria-label="Beranda">
+        <span class="logo-mark"><span data-icon="shopping-bag" data-size="18"></span></span>
+        <span class="logo-text" data-store-name>Arsen Store</span>
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="Navigasi utama">
+        <a href="#home" data-nav="home" class="is-active">Home</a>
+        <a href="#products" data-nav="products">Products</a>
+        <a href="#about" data-nav="about">About</a>
+        <a href="#contact" data-nav="contact">Contact</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Ganti tema">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <button type="button" class="icon-btn nav-toggle" id="navToggle" aria-label="Buka menu" aria-expanded="false" aria-controls="navLinks">
+          <span data-icon="menu"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> Toko digital · Pesan via WhatsApp</p>
+          <h1 data-chars>Premium Digital<br>Experience.</h1>
+          <p class="hero-lead">Temukan berbagai produk digital premium dengan proses pemesanan yang mudah, praktis, dan terpercaya.</p>
+          <p class="hero-type">Tersedia untuk <span class="typed" data-typed="Streaming|Musik|Desain|Produktivitas">Streaming</span><span class="caret" aria-hidden="true"></span></p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href="#products">Explore Products <span data-icon="arrow-right" data-size="18"></span></a>
+            <a class="btn btn-outline btn-lg" href="#contact">Hubungi Kami</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>Produk</dt><dd data-stat="products">–</dd></div>
+            <div><dt>Tersedia</dt><dd data-stat="available">–</dd></div>
+            <div><dt>Kategori</dt><dd data-stat="categories">–</dd></div>
+          </dl>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="tile"><span data-icon="music" data-size="28"></span></div>
+          <div class="tile"><span data-icon="play" data-size="28"></span></div>
+          <div class="tile"><span data-icon="zap" data-size="28"></span></div>
+          <div class="tile"><span data-icon="layers" data-size="28"></span></div>
+          <div class="tile is-solid"><span data-icon="shopping-bag" data-size="34"></span><small>Arsen</small></div>
+          <div class="tile"><span data-icon="headphones" data-size="28"></span></div>
+          <div class="tile"><span data-icon="image" data-size="28"></span></div>
+          <div class="tile"><span data-icon="shield-check" data-size="28"></span></div>
+          <div class="tile"><span data-icon="package" data-size="28"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Premium Digital</span><i></i><span>Legal &amp; Terpercaya</span><i></i><span>Pesan via WhatsApp</span><i></i><span>Proses Cepat</span><i></i>
+        <span>Premium Digital</span><i></i><span>Legal &amp; Terpercaya</span><i></i><span>Pesan via WhatsApp</span><i></i><span>Proses Cepat</span><i></i>
+        <span>Premium Digital</span><i></i><span>Legal &amp; Terpercaya</span><i></i><span>Pesan via WhatsApp</span><i></i><span>Proses Cepat</span><i></i>
+        <span>Premium Digital</span><i></i><span>Legal &amp; Terpercaya</span><i></i><span>Pesan via WhatsApp</span><i></i><span>Proses Cepat</span><i></i>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <section class="section" id="products">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="section-index">01 / Katalog</p>
+          <h2 data-split>Produk Kami</h2>
+          <p>Pilih produk, cek detailnya, lalu pesan langsung lewat WhatsApp.</p>
+        </header>
+
+        <div class="toolbar">
+          <label class="search-field">
+            <span data-icon="search" data-size="18"></span>
+            <input type="search" id="searchInput" placeholder="Cari produk…" aria-label="Cari produk" autocomplete="off">
+          </label>
+          <label class="select-field">
+            <span class="sr-only">Urutkan</span>
+            <select id="sortSelect" class="input" aria-label="Urutkan produk">
+              <option value="newest">Terbaru</option>
+              <option value="price-asc">Harga: termurah</option>
+              <option value="price-desc">Harga: termahal</option>
+            </select>
+          </label>
+        </div>
+        <div class="chips" id="categoryChips" role="group" aria-label="Filter kategori"></div>
+        <p class="result-count" id="resultCount" aria-live="polite"></p>
+
+        <div class="product-grid" id="productGrid" aria-busy="true"></div>
+        <div class="state-box" id="catalogState" hidden></div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section section-alt" id="about">
+      <div class="container about-grid">
+        <header class="section-head reveal">
+          <p class="section-index">02 / Tentang</p>
+          <h2>Tentang <span data-store-name>Arsen Store</span></h2>
+          <p data-store-desc>Toko digital modern untuk produk akun premium.</p>
+          <p>Seluruh produk kami diperoleh secara legal dan memiliki izin untuk diperjualbelikan. Pelanggan dilayani langsung oleh admin agar setiap pesanan jelas dan transparan.</p>
+        </header>
+        <ul class="feature-list reveal stagger">
+          <li><span class="feature-no">01</span><div><h3>Legal & Terpercaya</h3><p>Produk berasal dari sumber yang sah dan diizinkan untuk dijual kembali.</p></div></li>
+          <li><span class="feature-no">02</span><div><h3>Pemesanan Praktis</h3><p>Tanpa akun atau pembayaran rumit. Cukup satu klik, pesan terkirim ke WhatsApp admin.</p></div></li>
+          <li><span class="feature-no">03</span><div><h3>Layanan Responsif</h3><p>Admin siap memastikan ketersediaan produk dan membantu sampai pesanan selesai.</p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="contact-card reveal">
+          <div>
+            <p class="section-index">03 / Kontak</p>
+            <h2 data-split>Ada pertanyaan? Hubungi admin.</h2>
+            <p>Tanyakan ketersediaan, harga, atau kebutuhan produk Anda langsung lewat WhatsApp.</p>
+            <a class="btn btn-primary btn-lg" href="#contact" data-wa-link><span data-icon="message-circle" data-size="18"></span>Chat via WhatsApp</a>
+          </div>
+          <ul class="contact-list">
+            <li data-contact-item hidden><span data-icon="message-circle" data-size="18"></span><div><small>WhatsApp</small><a data-contact="whatsapp" target="_blank" rel="noopener"></a></div></li>
+            <li data-contact-item hidden><span data-icon="mail" data-size="18"></span><div><small>Email</small><a data-contact="email"></a></div></li>
+            <li data-contact-item hidden><span data-icon="clock" data-size="18"></span><div><small>Jam layanan</small><span data-contact="hours"></span></div></li>
+            <li data-contact-item hidden><span data-icon="map-pin" data-size="18"></span><div><small>Alamat</small><span data-contact="address"></span></div></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="index.html"><span class="logo-mark"><span data-icon="shopping-bag" data-size="18"></span></span><span class="logo-text" data-store-name>Arsen Store</span></a>
+        <p data-store-desc>Toko digital modern untuk produk akun premium.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Navigasi footer">
+        <h4>Navigasi</h4>
+        <a href="#home">Home</a><a href="#products">Products</a><a href="#about">About</a><a href="#contact">Contact</a>
+      </nav>
+      <div class="footer-nav">
+        <h4>Kontak</h4>
+        <a href="#contact" data-wa-link>WhatsApp</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; <span data-year></span> <span data-store-name>Arsen Store</span>. Seluruh hak dilindungi.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

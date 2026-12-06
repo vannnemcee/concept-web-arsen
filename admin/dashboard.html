@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard — Arsen Store Admin</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <script src="../js/theme.js"></script>
+</head>
+<body class="admin-body">
+  <div class="auth-gate" id="authGate"><div class="spinner"></div><p>Memeriksa akses admin…</p></div>
+
+  <div class="admin-shell" id="adminShell" hidden>
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi admin">
+      <div class="sidebar-head">
+        <a class="logo" href="../index.html"><span class="logo-mark"><span data-icon="shopping-bag" data-size="18"></span></span><span class="logo-text" data-store-name>Arsen Store</span></a>
+        <span class="admin-tag">Admin</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="#overview" data-view="overview"><span data-icon="layout-dashboard" data-size="18"></span>Dashboard</a>
+        <a href="#products" data-view="products"><span data-icon="package" data-size="18"></span>Produk</a>
+        <a href="#settings" data-view="settings"><span data-icon="sliders" data-size="18"></span>Pengaturan</a>
+        <a href="../index.html" target="_blank" rel="noopener"><span data-icon="arrow-up-right" data-size="18"></span>Lihat Toko</a>
+      </nav>
+      <div class="sidebar-foot">
+        <p class="admin-email" id="adminEmail"></p>
+        <button type="button" class="btn btn-outline btn-block" id="logoutBtn"><span data-icon="log-out" data-size="16"></span>Keluar</button>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" id="scrim"></div>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <button type="button" class="icon-btn sidebar-toggle" id="sidebarToggle" aria-label="Buka menu" aria-controls="sidebar"><span data-icon="menu"></span></button>
+        <h1 id="viewTitle">Dashboard</h1>
+        <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Ganti tema">
+          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </header>
+
+      <main class="admin-content">
+        <!-- Overview -->
+        <section class="view" id="view-overview">
+          <dl class="stat-grid">
+            <div class="stat-card"><span class="stat-icon" data-icon="package"></span><dt>Total Produk</dt><dd id="statTotal">–</dd></div>
+            <div class="stat-card"><span class="stat-icon" data-icon="check-circle"></span><dt>Produk Tersedia</dt><dd id="statAvailable">–</dd></div>
+            <div class="stat-card"><span class="stat-icon" data-icon="x-circle"></span><dt>Produk Habis</dt><dd id="statSoldout">–</dd></div>
+            <div class="stat-card"><span class="stat-icon" data-icon="layers"></span><dt>Kategori</dt><dd id="statCategories">–</dd></div>
+          </dl>
+          <div class="panel">
+            <div class="panel-head"><h2>Produk terbaru</h2><a class="btn btn-outline btn-sm" href="#products">Kelola produk</a></div>
+            <ul class="recent-list" id="recentList"></ul>
+          </div>
+        </section>
+
+        <!-- Products -->
+        <section class="view" id="view-products" hidden>
+          <div class="admin-toolbar">
+            <label class="search-field"><span data-icon="search" data-size="18"></span><input type="search" id="adminSearch" placeholder="Cari nama atau kategori…" aria-label="Cari produk"></label>
+            <button type="button" class="btn btn-primary" id="addProductBtn"><span data-icon="plus" data-size="18"></span>Tambah Produk</button>
+          </div>
+          <div class="panel table-panel">
+            <table class="data-table">
+              <thead><tr><th>Produk</th><th>Harga</th><th>Kategori</th><th>Stok</th><th>Status</th><th class="col-actions">Aksi</th></tr></thead>
+              <tbody id="productRows"></tbody>
+            </table>
+            <div class="state-box" id="adminState" hidden></div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="view" id="view-settings" hidden>
+          <form class="panel settings-form" id="settingsForm" novalidate>
+            <div class="panel-head"><h2>Pengaturan Website</h2></div>
+            <div class="field"><label for="sName">Nama toko</label><input class="input" id="sName" maxlength="60" required><p class="field-error" id="sNameError"></p></div>
+            <div class="field"><label for="sDesc">Deskripsi toko</label><textarea class="input" id="sDesc" maxlength="300" rows="3"></textarea><p class="field-error" id="sDescError"></p></div>
+            <div class="field"><label for="sWa">Nomor WhatsApp admin</label><input class="input" id="sWa" inputmode="tel" placeholder="mis. 081234567890 atau 6281234567890"><p class="field-hint">Diubah otomatis ke format internasional (62…) untuk link WhatsApp.</p><p class="field-error" id="sWaError"></p></div>
+            <div class="form-row">
+              <div class="field"><label for="sEmail">Email kontak</label><input class="input" id="sEmail" type="email" maxlength="100"><p class="field-error" id="sEmailError"></p></div>
+              <div class="field"><label for="sHours">Jam layanan</label><input class="input" id="sHours" maxlength="100" placeholder="mis. Setiap hari, 09.00 – 21.00 WIB"></div>
+            </div>
+            <div class="field"><label for="sAddress">Alamat / info tambahan</label><input class="input" id="sAddress" maxlength="200"></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit" id="saveSettingsBtn">Simpan Pengaturan</button></div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Form produk -->
+  <div class="modal" id="formModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <form class="modal-dialog form-dialog" id="productForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" tabindex="-1" novalidate>
+      <div class="form-dialog-head">
+        <h2 id="formTitle">Tambah Produk</h2>
+        <button type="button" class="icon-btn sm" data-close aria-label="Tutup"><span data-icon="x" data-size="18"></span></button>
+      </div>
+      <div class="form-dialog-body">
+        <div class="form-cols">
+          <div class="image-col">
+            <span class="field-label">Gambar produk (1:1)</span>
+            <div class="preview-box"><img class="product-image" id="imgPreview" alt="Pratinjau gambar"></div>
+            <label class="btn btn-outline btn-sm btn-block file-btn"><span data-icon="upload" data-size="16"></span>Unggah gambar<input type="file" id="fImageFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+            <p class="field-hint">JPG, PNG, atau WebP. Maks. 2 MB.</p>
+            <p class="field-error" id="fImageFileError"></p>
+          </div>
+          <div class="fields-col">
+            <div class="field"><label for="fName">Nama produk</label><input class="input" id="fName" maxlength="80" required><p class="field-error" id="fNameError"></p></div>
+            <div class="form-row">
+              <div class="field"><label for="fCategory">Kategori</label><input class="input" id="fCategory" list="categoryList" maxlength="40" required><datalist id="categoryList"></datalist><p class="field-error" id="fCategoryError"></p></div>
+              <div class="field"><label for="fPrice">Harga (Rp)</label><input class="input" id="fPrice" type="number" min="0" max="100000000" step="1" inputmode="numeric" required><p class="field-error" id="fPriceError"></p></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="fStock">Stok (jumlah)</label><input class="input" id="fStock" type="number" min="0" max="100000" step="1" inputmode="numeric" required><p class="field-hint">Stok 0 otomatis menandai produk Habis.</p><p class="field-error" id="fStockError"></p></div>
+              <div class="field"><label for="fStatus">Status ketersediaan</label>
+              <select class="input" id="fStatus"><option value="available">Tersedia</option><option value="soldout">Habis</option></select></div>
+            </div>
+            <div class="field"><label for="fDesc">Deskripsi</label><textarea class="input" id="fDesc" maxlength="2000" rows="5" required></textarea><p class="field-error" id="fDescError"></p></div>
+            <div class="field"><label for="fImageUrl">atau URL gambar</label><input class="input" id="fImageUrl" type="url" inputmode="url" placeholder="https://…"><p class="field-hint">Dipakai bila tidak mengunggah file.</p><p class="field-error" id="fImageUrlError"></p></div>
+          </div>
+        </div>
+      </div>
+      <div class="form-dialog-foot">
+        <button type="button" class="btn btn-outline" data-close>Batal</button>
+        <button type="submit" class="btn btn-primary" id="saveProductBtn">Simpan</button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module" src="../js/admin.js"></script>
+</body>
+</html>

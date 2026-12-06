@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// ARSEN STORE — Firebase Storage Rules
+// Gambar produk: publik dibaca, hanya admin yang boleh upload/hapus.
+// Batas: < 2 MB dan hanya JPG/PNG/WebP.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+
+    match /products/{fileName} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
