@@ -3,10 +3,10 @@
  * Seluruh halaman hanya berbicara ke modul ini, tidak langsung ke SDK.
  *
  * - Mode "firebase": config sudah diisi -> data nyata + realtime listener.
- * - Mode "demo": config belum diisi -> data contoh lokal, READ-ONLY.
- *   (Login admin sengaja tidak tersedia di mode demo; tidak ada login palsu.)
+ * - Mode "demo": config belum diisi -> penyimpanan LOKAL (localStorage) + akun admin
+ *   sementara (DEMO_ADMIN). Hanya untuk pengembangan; tidak aman untuk produksi.
  */
-import { firebaseConfig, isFirebaseConfigured, DEFAULT_SETTINGS } from "./firebase-config.js";
+import { firebaseConfig, isFirebaseConfigured, DEFAULT_SETTINGS, DEMO_ADMIN } from "./firebase-config.js";
 
 const SDK_VERSION = "10.12.2";
 const CDN = `https://www.gstatic.com/firebasejs/${SDK_VERSION}/`;
@@ -26,7 +26,7 @@ if (isFirebaseConfigured) {
       import(CDN + "firebase-storage.js"),
     ]);
     const app = appM.initializeApp(firebaseConfig);
-    fb = { auth: authM.getAuth(app), db: fsM.getFirestore(app), storage: stM.getStorage(app), authM, fsM, stM };
+    fb = { auth: authM.getAuth(app), db: fsM.getFirestore(app), storage: stM.getStorage(app), authM, fsM, stM, appM };
   } catch (err) {
     sdkError = err;
     console.error("Gagal memuat Firebase SDK", err);
@@ -48,6 +48,8 @@ export function friendlyError(err) {
     "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi beberapa saat.",
     "auth/network-request-failed": "Koneksi jaringan bermasalah.",
     "auth/user-disabled": "Akun ini dinonaktifkan.",
+    "auth/email-already-in-use": "Email sudah terdaftar.",
+    "auth/weak-password": "Password terlalu lemah (minimal 6 karakter).",
     "storage/unauthorized": "Upload ditolak. Periksa Storage Rules dan pastikan Anda admin.",
     "storage/retry-limit-exceeded": "Upload gagal karena koneksi. Coba lagi atau gunakan URL gambar.",
     "storage/bucket-not-found": "Firebase Storage belum diaktifkan. Gunakan kolom URL gambar sebagai alternatif.",
@@ -63,16 +65,86 @@ const requireFb = () => {
 /* ------------------------------------------------------------------ */
 /* Data demo (hanya dipakai saat Firebase belum dikonfigurasi)         */
 /* ------------------------------------------------------------------ */
+const V = (id, name, price) => ({ id, name, price });
 const DEMO_PRODUCTS = [
-  ["Spotify Premium", "Music", 25000, "available", "Contoh produk (mode demo). Akses musik tanpa iklan dan unduh offline."],
-  ["Netflix Premium", "Streaming", 45000, "available", "Contoh produk (mode demo). Nonton film dan serial kualitas tinggi."],
-  ["YouTube Premium", "Streaming", 20000, "available", "Contoh produk (mode demo). Video tanpa iklan dan pemutaran di latar belakang."],
-  ["Canva Pro", "Design", 15000, "available", "Contoh produk (mode demo). Template premium dan fitur desain lengkap."],
-  ["Apple Music", "Music", 30000, "soldout", "Contoh produk (mode demo). Status habis untuk menguji tampilan stok kosong."],
-  ["Disney+ Hotstar", "Streaming", 35000, "available", "Contoh produk (mode demo). Tontonan keluarga dan film populer."],
-].map(([name, category, price, status, description], i) => ({
-  id: `demo-${i + 1}`, name, category, price, status, description, stock: [20, 12, 8, 15, 0, 3][i], imageUrl: "", imagePath: "", createdAt: Date.now() - i * 1000, updatedAt: Date.now(),
+  ["Spotify Premium", "Music", 8000, "available", "Contoh produk (mode demo). Akses musik tanpa iklan dan unduh offline.", 20, [V("7d", "7 Hari", 8000), V("1m", "1 Bulan", 25000)]],
+  ["Netflix Premium", "Streaming", 15000, "available", "Contoh produk (mode demo). Nonton film dan serial kualitas tinggi.", 12, [V("7d", "7 Hari", 15000), V("1m", "1 Bulan", 45000)]],
+  ["YouTube Premium", "Streaming", 20000, "available", "Contoh produk (mode demo). Video tanpa iklan dan pemutaran di latar belakang.", 8],
+  ["Canva Pro", "Design", 15000, "available", "Contoh produk (mode demo). Template premium dan fitur desain lengkap.", 15],
+  ["Apple Music", "Music", 30000, "soldout", "Contoh produk (mode demo). Status habis untuk menguji tampilan stok kosong.", 0],
+  ["Disney+ Hotstar", "Streaming", 35000, "available", "Contoh produk (mode demo). Tontonan keluarga dan film populer.", 3],
+].map(([name, category, price, status, description, stock, variants = []], i) => ({
+  id: `demo-${i + 1}`, name, category, price, status, description, stock, variants, imageUrl: "", imagePath: "", createdAt: Date.now() - i * 1000, updatedAt: Date.now(),
 }));
+/** Harga reseller contoh (hanya mode demo). Format: {base, variants:{idVarian: harga}} */
+const DEMO_RPRICES = {
+  "demo-1": { base: null, variants: { "7d": 5000, "1m": 18000 } },
+  "demo-2": { base: null, variants: { "7d": 11000, "1m": 35000 } },
+  "demo-3": { base: 15000, variants: {} },
+  "demo-4": { base: 10000, variants: {} },
+  "demo-5": { base: 24000, variants: {} },
+  "demo-6": { base: 28000, variants: {} },
+};
+
+/* ------------------------------------------------------------------ */
+/* Penyimpanan LOKAL sementara (mode demo, tanpa Firebase)             */
+/* Data & sesi admin hanya ada di browser ini (localStorage).          */
+/* ------------------------------------------------------------------ */
+const LS_PRODUCTS = "arsen-demo-products";
+const LS_SETTINGS = "arsen-demo-settings";
+const SS_SESSION = "arsen-demo-session";
+const LS_RPRICES = "arsen-demo-reseller-prices";
+const LS_RESELLERS = "arsen-demo-resellers";
+const demoBus = new EventTarget();
+const emit = (type) => demoBus.dispatchEvent(new Event(type));
+
+function demoRead() {
+  try {
+    const raw = localStorage.getItem(LS_PRODUCTS);
+    if (raw) return JSON.parse(raw);
+  } catch (_) { /* abaikan, pakai seed */ }
+  return DEMO_PRODUCTS.map((p) => ({ ...p }));
+}
+function demoWrite(list) {
+  try {
+    localStorage.setItem(LS_PRODUCTS, JSON.stringify(list));
+  } catch (_) {
+    throw new Error("Penyimpanan lokal browser penuh. Gunakan gambar lebih kecil atau hapus produk lama.");
+  }
+  emit("products");
+}
+function demoSettingsRead() {
+  try { return JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}"); } catch (_) { return {}; }
+}
+
+/** Listener lokal yang ikut sinkron antar-tab. */
+function demoListen(type, storageKey, push, delay = 0) {
+  const t = setTimeout(push, delay);
+  demoBus.addEventListener(type, push);
+  const onStorage = (e) => { if (e.key === storageKey) push(); };
+  window.addEventListener("storage", onStorage);
+  return () => { clearTimeout(t); demoBus.removeEventListener(type, push); window.removeEventListener("storage", onStorage); };
+}
+
+function fileToSquareDataUrl(file, size = 640) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, size, size);
+      g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Gambar tidak dapat dibaca.")); };
+    img.src = url;
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /* Products                                                            */
@@ -80,13 +152,17 @@ const DEMO_PRODUCTS = [
 const toMillis = (v) => (v?.toMillis ? v.toMillis() : typeof v === "number" ? v : 0);
 
 function normalizeProduct(id, data) {
+  const variants = Array.isArray(data.variants)
+    ? data.variants.filter((v) => v && v.name).map((v, i) => ({ id: String(v.id || `v${i}`), name: String(v.name), price: Number(v.price) || 0 }))
+    : [];
   // stock: null = produk lama tanpa data stok (stok tidak ditampilkan)
   const stock = data.stock === undefined || data.stock === null || !Number.isFinite(Number(data.stock)) ? null : Math.max(0, Math.floor(Number(data.stock)));
   return {
     id,
     name: data.name || "",
     category: data.category || "Lainnya",
-    price: Number(data.price) || 0,
+    price: variants.length ? Math.min(...variants.map((v) => v.price)) : Number(data.price) || 0,
+    variants,
     description: data.description || "",
     imageUrl: data.imageUrl || "",
     imagePath: data.imagePath || "",
@@ -100,8 +176,7 @@ function normalizeProduct(id, data) {
 /** Realtime listener. Return fungsi unsubscribe. */
 export function subscribeProducts(onData, onError) {
   if (mode === "demo") {
-    const t = setTimeout(() => onData(DEMO_PRODUCTS.map((p) => ({ ...p }))), 400);
-    return () => clearTimeout(t);
+    return demoListen("products", LS_PRODUCTS, () => onData(demoRead().map((p) => normalizeProduct(p.id, p))), 350);
   }
   if (!fb) {
     setTimeout(() => onError?.(sdkError || new Error("Firebase tidak tersedia")), 0);
@@ -116,18 +191,30 @@ export function subscribeProducts(onData, onError) {
 }
 
 export async function createProduct(data) {
+  if (mode === "demo") {
+    const now = Date.now();
+    const id = "local-" + now.toString(36);
+    demoWrite([{ ...data, id, createdAt: now, updatedAt: now }, ...demoRead()]);
+    return id;
+  }
   const { collection, addDoc, serverTimestamp } = requireFb().fsM;
-  return addDoc(collection(fb.db, "products"), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  return (await addDoc(collection(fb.db, "products"), { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })).id;
 }
 
 export async function updateProduct(id, data) {
+  if (mode === "demo") return demoWrite(demoRead().map((p) => (p.id === id ? { ...p, ...data, updatedAt: Date.now() } : p)));
   const { doc, updateDoc, serverTimestamp } = requireFb().fsM;
   return updateDoc(doc(fb.db, "products", id), { ...data, updatedAt: serverTimestamp() });
 }
 
 export async function removeProduct(product) {
+  if (mode === "demo") {
+    demoWrite(demoRead().filter((p) => p.id !== product.id));
+    return deleteResellerPrices(product.id);
+  }
   const { doc, deleteDoc } = requireFb().fsM;
   await deleteDoc(doc(fb.db, "products", product.id));
+  await deleteResellerPrices(product.id).catch(() => {});
   if (product.imagePath) await deleteImage(product.imagePath);
 }
 
@@ -144,8 +231,7 @@ function mergeSettings(data = {}) {
 
 export function subscribeSettings(onData, onError) {
   if (mode === "demo") {
-    setTimeout(() => onData(mergeSettings()), 0);
-    return () => {};
+    return demoListen("settings", LS_SETTINGS, () => onData(mergeSettings(demoSettingsRead())));
   }
   if (!fb) {
     setTimeout(() => onData(mergeSettings()), 0);
@@ -163,6 +249,10 @@ export function subscribeSettings(onData, onError) {
 }
 
 export async function saveSettings(settings) {
+  if (mode === "demo") {
+    localStorage.setItem(LS_SETTINGS, JSON.stringify({ ...demoSettingsRead(), ...settings }));
+    return emit("settings");
+  }
   const { doc, setDoc, serverTimestamp } = requireFb().fsM;
   return setDoc(doc(fb.db, "settings", "site"), { ...settings, updatedAt: serverTimestamp() }, { merge: true });
 }
@@ -179,6 +269,7 @@ export function validateImage(file) {
 export async function uploadProductImage(file) {
   const problem = validateImage(file);
   if (problem) throw new Error(problem);
+  if (mode === "demo") return { url: await fileToSquareDataUrl(file), path: "" };
   const { ref, uploadBytes, getDownloadURL } = requireFb().stM;
   const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[file.type];
   const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -200,7 +291,21 @@ export async function deleteImage(path) {
 /* ------------------------------------------------------------------ */
 /* Auth (admin)                                                        */
 /* ------------------------------------------------------------------ */
+/* Mode demo: akun admin SEMENTARA (lihat DEMO_ADMIN di firebase-config.js). */
+const demoUser = () => {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(SS_SESSION));
+    return s && typeof s === "object" ? { uid: s.uid, email: s.email, role: s.role, displayName: s.name || "" } : null;
+  } catch (_) { return null; }
+};
+
 export function onAuthChange(callback) {
+  if (mode === "demo") {
+    const cb = () => callback(demoUser());
+    setTimeout(cb, 0);
+    demoBus.addEventListener("auth", cb);
+    return () => demoBus.removeEventListener("auth", cb);
+  }
   if (!fb) {
     setTimeout(() => callback(null), 0);
     return () => {};
@@ -209,16 +314,34 @@ export function onAuthChange(callback) {
 }
 
 export async function login(email, password) {
+  if (mode === "demo") {
+    const em = email.trim().toLowerCase();
+    const startSession = (s) => { sessionStorage.setItem(SS_SESSION, JSON.stringify(s)); emit("auth"); return demoUser(); };
+    if (em === DEMO_ADMIN.email && password === DEMO_ADMIN.password) {
+      return startSession({ role: "admin", uid: "demo-admin", email: DEMO_ADMIN.email });
+    }
+    const r = readJson(LS_RESELLERS, []).find((x) => x.email === em && x.password === password);
+    if (r) {
+      if (r.active === false) throw Object.assign(new Error("Akun dinonaktifkan."), { code: "auth/user-disabled" });
+      return startSession({ role: "reseller", uid: r.id, email: r.email, name: r.name });
+    }
+    throw Object.assign(new Error("Email atau password salah."), { code: "auth/invalid-credential" });
+  }
   const { signInWithEmailAndPassword } = requireFb().authM;
   return (await signInWithEmailAndPassword(fb.auth, email, password)).user;
 }
 
 export async function logout() {
+  if (mode === "demo") {
+    sessionStorage.removeItem(SS_SESSION);
+    return emit("auth");
+  }
   if (fb) await fb.authM.signOut(fb.auth);
 }
 
 /** Admin = ada dokumen admins/{uid} (dibuat manual di Console; lihat README). */
 export async function checkAdmin(user) {
+  if (mode === "demo") return user?.uid === "demo-admin";
   const { doc, getDoc } = requireFb().fsM;
   const snap = await getDoc(doc(fb.db, "admins", user.uid));
   return snap.exists();

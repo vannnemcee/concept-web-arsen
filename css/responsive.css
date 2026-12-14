@@ -19,18 +19,30 @@
   .about-grid, .contact-card, .footer-grid { grid-template-columns: 1fr; gap: 32px; }
   .contact-card { padding: 28px; }
 
-  /* Navbar mobile */
-  .nav-toggle { display: inline-grid; }
-  .nav-links {
-    position: absolute; top: 100%; left: 0; right: 0; margin: 0;
-    flex-direction: column; gap: 2px; padding: 8px 20px 16px;
-    background: var(--bg); border-bottom: 1px solid var(--border);
-    opacity: 0; visibility: hidden; transform: translateY(-8px);
-    transition: opacity 0.2s, transform 0.25s var(--ease), visibility 0.2s;
-  }
-  .nav-links a { padding: 14px 12px; font-size: 1rem; border-radius: var(--radius-sm); }
-  .nav-open .nav-links { opacity: 1; visibility: visible; transform: none; }
+  /* Navbar atas: menu pindah ke navigasi bawah */
+  .nav-toggle, .nav-links { display: none !important; }
   .nav-actions { margin-left: auto; }
+
+  /* Navigasi bawah (mobile) */
+  body:has(.bottom-nav) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .bottom-nav {
+    position: fixed; z-index: 90; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+    border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow-md);
+  }
+  .bottom-nav a {
+    display: grid; justify-items: center; gap: 3px; padding: 8px 4px; min-height: 52px;
+    border-radius: 16px; color: var(--secondary); -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.25s, color 0.25s, transform 0.2s var(--ease);
+  }
+  .bottom-nav small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.01em; }
+  .bottom-nav a [data-icon] { display: inline-flex; transition: transform 0.3s var(--ease); }
+  .bottom-nav a:active { transform: scale(0.94); }
+  .bottom-nav a.is-active { background: var(--primary); color: var(--on-primary); }
+  .bottom-nav a.is-active [data-icon] { transform: translateY(-1px) scale(1.12); }
+  body:has(.bottom-nav) .toast-host { bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
 
   /* Modal jadi satu kolom */
   .product-dialog { grid-template-columns: 1fr; }

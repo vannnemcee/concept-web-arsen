@@ -2,7 +2,7 @@
  * ARSEN STORE — Konfigurasi Firebase
  *
  * Isi objek `firebaseConfig` di bawah dengan konfigurasi Web App dari
- * Firebase Console (Project settings > General > Your apps > SDK setup).
+ * Firebase Console (Project settings 9IM> General > Your apps > SDK setup).
  * Nilai ini BUKAN rahasia (aman ada di frontend); keamanan data dijaga oleh
  * Firestore/Storage Security Rules (lihat firestore.rules & storage.rules).
  *
@@ -21,6 +21,13 @@ export const firebaseConfig = {
 export const isFirebaseConfigured = !Object.values(firebaseConfig).some((v) =>
   String(v).startsWith("YOUR_")
 );
+
+/**
+ * Akun admin SEMENTARA, hanya aktif saat Firebase BELUM dikonfigurasi (mode lokal).
+ * Tidak aman (terlihat di source code) -> hanya untuk pengembangan/tugas.
+ * Otomatis dinonaktifkan begitu firebaseConfig diisi; admin lalu memakai Firebase Auth.
+ */
+export const DEMO_ADMIN = { email: "admin@arsen.local", password: "arsen123" };
 
 /** Nilai awal pengaturan toko bila dokumen settings/site belum dibuat. */
 export const DEFAULT_SETTINGS = {

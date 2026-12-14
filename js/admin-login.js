@@ -11,7 +11,6 @@ let busy = false;
 
 if (mode === "demo") {
   $("#configNotice").hidden = false;
-  form.querySelectorAll("input, button").forEach((el) => (el.disabled = true));
 }
 if (new URLSearchParams(location.search).has("denied")) $("#deniedNotice").hidden = false;
 

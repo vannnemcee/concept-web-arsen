@@ -5,8 +5,7 @@ Toko digital minimalis hitam-putih: katalog produk (gambar 1:1), checkout via Wh
 ## Struktur proyek
 
 ```
-├── index.html            Landing page (hero, katalog, about, contact)
-├── products.html         Halaman katalog penuh
+├── index.html            Satu-satunya file HTML situs publik. "Halaman" (Home / Products) berpindah lewat JavaScript (js/router.js, hash #home, #products, #about, #contact)
 ├── admin/
 │   ├── login.html        Login admin (Firebase Auth)
 │   └── dashboard.html    Dashboard, CRUD produk, pengaturan
@@ -31,7 +30,7 @@ npx serve .          # atau: python -m http.server 8080
 ```
 Atau pakai ekstensi **Live Server** di VS Code, lalu buka `index.html`.
 
-**Mode demo:** selama `firebase-config.js` masih berisi `YOUR_...`, situs menampilkan banner **MODE DEMO** dengan 6 produk contoh (read-only, tidak disimpan). Login admin dinonaktifkan di mode ini; tidak ada login palsu.
+**Mode demo / akun sementara:** selama `firebase-config.js` masih berisi `YOUR_...`, situs berjalan **lokal**: produk & pengaturan disimpan di `localStorage` browser, dan admin panel bisa dibuka lewat tombol **Masuk** dengan akun sementara `admin@arsen.local` / `arsen123` (dapat diubah di `DEMO_ADMIN`, `js/firebase-config.js`). Akun ini **tidak aman** (terlihat di source code) dan otomatis nonaktif begitu Firebase dikonfigurasi. Profil pembuat (halaman About) diatur di `js/site-config.js`.
 
 ## Konfigurasi Firebase
 

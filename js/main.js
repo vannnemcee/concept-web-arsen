@@ -6,10 +6,15 @@ import { buildWhatsAppUrl, normalizeNumber } from "./whatsapp.js";
 import { $, $$, toast } from "./utils.js";
 import { initAnimations, countTo } from "./animations.js";
 import { initBackground } from "./background.js";
+import { initRouter } from "./router.js";
+import { PROFILE } from "./site-config.js";
+import { icon } from "./icons.js";
+import { escapeHtml } from "./utils.js";
 
 hydrateIcons();
 initAnimations();
 initBackground();
+initRouter();
 
 /* ---------- Mode demo banner ---------- */
 if (mode === "demo") $("#demoBanner")?.removeAttribute("hidden");
@@ -33,7 +38,7 @@ window.addEventListener("scroll", onScroll, { passive: true });
 
 /* Menu aktif berdasarkan section yang terlihat (halaman utama) */
 const sections = $$("main section[id]");
-const navAnchors = $$("#navLinks a[data-nav]");
+const navAnchors = $$("a[data-nav]");
 if (sections.length && "IntersectionObserver" in window) {
   const io = new IntersectionObserver(
     (entries) => {
@@ -46,6 +51,35 @@ if (sections.length && "IntersectionObserver" in window) {
   );
   sections.forEach((s) => io.observe(s));
 }
+
+/* ---------- Profil pembuat (halaman About) ---------- */
+function renderProfile() {
+  const box = $("#profileCard");
+  if (!box) return;
+  const initials = PROFILE.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const avatar = PROFILE.photo
+    ? `<img class="product-image" src="${escapeHtml(PROFILE.photo)}" alt="Foto ${escapeHtml(PROFILE.name)}">`
+    : `<div class="avatar-initials" aria-label="Foto belum diatur">${escapeHtml(initials)}</div>`;
+  const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : "");
+  const socials = PROFILE.socials.map((s) => {
+    const url = safeUrl(s.url);
+    const body = `<span class="social-icon">${icon(s.icon, 20)}</span><span class="social-text"><small>${escapeHtml(s.label)}</small><strong>${escapeHtml(url ? s.handle || s.url : "Belum diisi")}</strong></span>`;
+    return url
+      ? `<li><a class="social-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${body}${icon("arrow-up-right", 16)}</a></li>`
+      : `<li><div class="social-link is-empty">${body}</div></li>`;
+  }).join("");
+  box.innerHTML = `
+    <div class="profile-avatar">${avatar}</div>
+    <div class="profile-info">
+      <p class="section-index">Profil Pembuat</p>
+      <h2>${escapeHtml(PROFILE.name)}</h2>
+      <p class="profile-role">${escapeHtml(PROFILE.role)}</p>
+      <p class="profile-bio">${escapeHtml(PROFILE.bio)}</p>
+      <h3 class="profile-sub">Sosial Media</h3>
+      <ul class="social-list">${socials}</ul>
+    </div>`;
+}
+renderProfile();
 
 /* ---------- Tahun footer ---------- */
 $$("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));

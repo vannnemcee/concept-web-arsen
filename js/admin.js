@@ -1,6 +1,6 @@
 import { hydrateIcons } from "./icons.js";
 import {
-  onAuthChange, checkAdmin, logout, subscribeProducts, subscribeSettings,
+  mode, onAuthChange, checkAdmin, logout, subscribeProducts, subscribeSettings,
   createProduct, updateProduct, removeProduct, saveSettings,
   uploadProductImage, deleteImage, validateImage, friendlyError,
 } from "./firebase-service.js";
@@ -33,6 +33,7 @@ onAuthChange(async (user) => {
   started = true;
   $("#adminEmail").textContent = user.email || "";
   $("#authGate").hidden = true;
+  if (mode === "demo") $("#demoBanner").hidden = false;
   $("#adminShell").hidden = false;
   route();
   startData();
@@ -183,7 +184,7 @@ function clearErrors() { $$(".field-error", form).forEach((e) => (e.textContent 
 function updatePreview() {
   let src = "";
   if (pendingFile) src = objectUrl;
-  else src = F.url.value.trim();
+  else src = F.url.value.trim() || (editing?.imageUrl?.startsWith("data:") ? editing.imageUrl : "");
   delete F.preview.dataset.fallback;
   F.preview.src = src || placeholderImage(F.name.value || "A");
 }
@@ -197,7 +198,7 @@ function openForm(product = null) {
   $("#formTitle").textContent = product ? "Edit Produk" : "Tambah Produk";
   if (product) {
     F.name.value = product.name; F.category.value = product.category; F.price.value = product.price; F.stock.value = product.stock ?? "";
-    F.status.value = product.status; F.desc.value = product.description; F.url.value = product.imageUrl;
+    F.status.value = product.status; F.desc.value = product.description; F.url.value = product.imageUrl.startsWith("data:") ? "" : product.imageUrl;
   }
   updatePreview();
   clearTimeout(closeTimer);
@@ -265,6 +266,8 @@ form.addEventListener("submit", async (e) => {
   btn.textContent = pendingFile ? "Mengunggah…" : "Menyimpan…";
   try {
     let imageUrl = F.url.value.trim();
+    // Gambar lokal (data URL, mode demo) tidak ditampilkan di kolom URL; pertahankan bila tidak diganti.
+    if (!imageUrl && !pendingFile && editing?.imageUrl?.startsWith("data:")) imageUrl = editing.imageUrl;
     let imagePath = editing?.imagePath || "";
     let oldPath = "";
     if (pendingFile) {
