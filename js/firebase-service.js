@@ -346,3 +346,147 @@ export async function checkAdmin(user) {
   const snap = await getDoc(doc(fb.db, "admins", user.uid));
   return snap.exists();
 }
+
+/* ------------------------------------------------------------------ */
+/* Harga reseller (koleksi terpisah: TIDAK publik)                     */
+/* Format dokumen resellerPrices/{productId}: { base, variants:{id:harga} } */
+/* ------------------------------------------------------------------ */
+const readJson = (key, fallback) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (_) { return fallback; }
+};
+const writeJson = (key, value, evt) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch (_) { throw new Error("Penyimpanan lokal browser penuh."); }
+  emit(evt);
+};
+
+export function subscribeResellerPrices(onData, onError) {
+  if (mode === "demo") {
+    return demoListen("rprices", LS_RPRICES, () => onData(readJson(LS_RPRICES, DEMO_RPRICES)));
+  }
+  if (!fb) {
+    setTimeout(() => onError?.(sdkError || new Error("Firebase tidak tersedia")), 0);
+    return () => {};
+  }
+  const { collection, onSnapshot } = fb.fsM;
+  return onSnapshot(
+    collection(fb.db, "resellerPrices"),
+    (snap) => {
+      const map = {};
+      snap.docs.forEach((d) => { map[d.id] = d.data(); });
+      onData(map);
+    },
+    (err) => onError?.(err)
+  );
+}
+
+export async function saveResellerPrices(productId, data) {
+  const clean = { base: data.base ?? null, variants: data.variants || {} };
+  if (mode === "demo") {
+    const all = readJson(LS_RPRICES, DEMO_RPRICES);
+    all[productId] = clean;
+    return writeJson(LS_RPRICES, all, "rprices");
+  }
+  const { doc, setDoc, serverTimestamp } = requireFb().fsM;
+  return setDoc(doc(fb.db, "resellerPrices", productId), { ...clean, updatedAt: serverTimestamp() });
+}
+
+export async function deleteResellerPrices(productId) {
+  if (mode === "demo") {
+    const all = readJson(LS_RPRICES, DEMO_RPRICES);
+    delete all[productId];
+    return writeJson(LS_RPRICES, all, "rprices");
+  }
+  const { doc, deleteDoc } = requireFb().fsM;
+  return deleteDoc(doc(fb.db, "resellerPrices", productId));
+}
+
+/* ------------------------------------------------------------------ */
+/* Akun reseller (dibuat admin dengan email & password custom)         */
+/* Demo: disimpan lokal (password terlihat di localStorage = tidak aman). */
+/* Firebase: dibuat lewat Firebase Auth (app sekunder agar admin tetap login) */
+/* + dokumen resellers/{uid}. Password TIDAK disimpan di Firestore.    */
+/* ------------------------------------------------------------------ */
+const publicReseller = (r) => ({ id: r.id, name: r.name || "", email: r.email || "", active: r.active !== false, createdAt: toMillis(r.createdAt) });
+const newestFirst = (a, b) => b.createdAt - a.createdAt;
+
+export function subscribeResellers(onData, onError) {
+  if (mode === "demo") {
+    return demoListen("resellers", LS_RESELLERS, () => onData(readJson(LS_RESELLERS, []).map(publicReseller).sort(newestFirst)));
+  }
+  if (!fb) {
+    setTimeout(() => onError?.(sdkError || new Error("Firebase tidak tersedia")), 0);
+    return () => {};
+  }
+  const { collection, onSnapshot } = fb.fsM;
+  return onSnapshot(
+    collection(fb.db, "resellers"),
+    (snap) => onData(snap.docs.map((d) => publicReseller({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).sort(newestFirst)),
+    (err) => onError?.(err)
+  );
+}
+
+export async function createReseller({ name, email, password }) {
+  email = email.trim().toLowerCase();
+  if (mode === "demo") {
+    const list = readJson(LS_RESELLERS, []);
+    if (email === DEMO_ADMIN.email || list.some((r) => r.email === email)) {
+      throw Object.assign(new Error("Email sudah terdaftar."), { code: "auth/email-already-in-use" });
+    }
+    const r = { id: "reseller-" + Date.now().toString(36), name, email, password, active: true, createdAt: Date.now() };
+    return writeJson(LS_RESELLERS, [r, ...list], "resellers");
+  }
+  const f = requireFb();
+  let secondary;
+  try { secondary = f.appM.getApp("reseller-creator"); }
+  catch (_) { secondary = f.appM.initializeApp(firebaseConfig, "reseller-creator"); }
+  const secAuth = f.authM.getAuth(secondary);
+  const cred = await f.authM.createUserWithEmailAndPassword(secAuth, email, password);
+  await f.authM.signOut(secAuth);
+  await f.fsM.setDoc(f.fsM.doc(f.db, "resellers", cred.user.uid), { name, email, active: true, createdAt: f.fsM.serverTimestamp() });
+}
+
+export async function setResellerActive(id, active) {
+  if (mode === "demo") return writeJson(LS_RESELLERS, readJson(LS_RESELLERS, []).map((r) => (r.id === id ? { ...r, active } : r)), "resellers");
+  const { doc, updateDoc } = requireFb().fsM;
+  return updateDoc(doc(fb.db, "resellers", id), { active });
+}
+
+/** Menghapus akses reseller. (Di Firebase, user Auth tetap ada tetapi tidak punya akses lagi.) */
+export async function deleteReseller(id) {
+  if (mode === "demo") return writeJson(LS_RESELLERS, readJson(LS_RESELLERS, []).filter((r) => r.id !== id), "resellers");
+  const { doc, deleteDoc } = requireFb().fsM;
+  return deleteDoc(doc(fb.db, "resellers", id));
+}
+
+/** Demo: ganti password langsung. Firebase: kirim email reset password. */
+export async function changeResellerPassword(reseller, newPassword) {
+  if (mode === "demo") return writeJson(LS_RESELLERS, readJson(LS_RESELLERS, []).map((r) => (r.id === reseller.id ? { ...r, password: newPassword } : r)), "resellers");
+  const f = requireFb();
+  return f.authM.sendPasswordResetEmail(f.auth, reseller.email);
+}
+
+/** Profil reseller aktif untuk user yang login (null bila bukan reseller / nonaktif). */
+export async function getReseller(user) {
+  if (!user) return null;
+  if (mode === "demo") {
+    if (user.role !== "reseller") return null;
+    const r = readJson(LS_RESELLERS, []).find((x) => x.id === user.uid);
+    return r && r.active !== false ? publicReseller(r) : null;
+  }
+  const { doc, getDoc } = requireFb().fsM;
+  const snap = await getDoc(doc(fb.db, "resellers", user.uid));
+  if (!snap.exists() || snap.data().active === false) return null;
+  return { id: snap.id, name: snap.data().name || "", email: snap.data().email || user.email || "" };
+}
+
+/** Tentukan peran: { role: "admin" | "reseller" | null, profile? } */
+export async function resolveRole(user) {
+  if (!user) return { role: null };
+  if (await checkAdmin(user)) return { role: "admin" };
+  const profile = await getReseller(user);
+  return profile ? { role: "reseller", profile } : { role: null };
+}

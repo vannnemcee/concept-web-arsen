@@ -14,14 +14,15 @@ export function isValidNumber(input) {
   return n.length >= 9 && n.length <= 15;
 }
 
-export function buildProductMessage(product, storeName = state.settings.storeName) {
+export function buildProductMessage(product, variant = null, storeName = state.settings.storeName) {
   return [
     `Halo ${storeName}!`,
     "",
     "Saya tertarik untuk membeli produk berikut:",
     "",
     `Nama Produk: ${product.name}`,
-    `Harga: ${formatRupiah(product.price)}`,
+    ...(variant ? [`Varian: ${variant.name}`] : []),
+    `Harga: ${formatRupiah(variant ? variant.price : product.price)}`,
     "",
     "Apakah produk tersebut masih tersedia?",
     "",
@@ -36,9 +37,9 @@ export function buildWhatsAppUrl(number, message = "") {
 }
 
 /** Buka WhatsApp admin di tab baru. Return false bila nomor belum diatur. */
-export function openCheckout(product) {
+export function openCheckout(product, variant = null) {
   const number = normalizeNumber(state.settings.whatsappNumber);
   if (!number) return false;
-  window.open(buildWhatsAppUrl(number, buildProductMessage(product)), "_blank", "noopener");
+  window.open(buildWhatsAppUrl(number, buildProductMessage(product, variant)), "_blank", "noopener");
   return true;
 }

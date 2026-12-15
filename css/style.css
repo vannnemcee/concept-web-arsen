@@ -511,3 +511,11 @@ a.social-link:hover .social-icon { background: var(--primary); color: var(--on-p
   .social-list { grid-template-columns: 1fr; }
   .avatar-initials { font-size: 4rem; }
 }
+
+/* ---------- Varian produk ---------- */
+.price-wrap { display: grid; line-height: 1.15; }
+.price-from { font-family: var(--mono); font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--secondary); }
+.variant-list { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.variant-chip { display: grid; justify-items: start; gap: 0; min-height: 52px; padding: 6px 16px; border-radius: var(--radius); text-align: left; }
+.variant-chip span { font-weight: 600; font-size: 0.875rem; }
+.variant-chip small { font-size: 0.75rem; opacity: 0.75; font-family: var(--mono); }

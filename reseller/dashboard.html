@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard Reseller — Arsen Store</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <script src="../js/theme.js"></script>
+</head>
+<body class="admin-body">
+  <div class="auth-gate" id="authGate"><div class="spinner"></div><p>Memeriksa akses reseller…</p></div>
+
+  <div class="reseller-shell" id="resellerShell" hidden>
+    <div class="demo-banner" id="demoBanner" hidden><strong>MODE LOKAL</strong><span>Akun sementara tanpa Firebase. Data tersimpan di browser ini dan tidak aman untuk produksi.</span></div>
+    <header class="admin-topbar reseller-top">
+      <a class="logo" href="../index.html"><span class="logo-mark"><span data-icon="shopping-bag" data-size="18"></span></span><span class="logo-text" data-store-name>Arsen Store</span></a>
+      <span class="admin-tag">Reseller</span>
+      <span class="spacer"></span>
+      <span class="reseller-name" id="resellerName"></span>
+      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Ganti tema">
+        <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button type="button" class="btn btn-outline btn-sm" id="logoutBtn"><span data-icon="log-out" data-size="16"></span><span class="hide-sm">Keluar</span></button>
+    </header>
+
+    <main class="admin-content reseller-content">
+      <div class="view">
+        <div>
+          <h1 class="page-title">Daftar Harga Reseller</h1>
+          <p class="muted">Bandingkan harga publik dengan harga reseller Anda untuk setiap produk dan varian.</p>
+        </div>
+
+        <dl class="stat-grid">
+          <div class="stat-card"><span class="stat-icon" data-icon="package"></span><dt>Item produk</dt><dd id="rsItems">–</dd></div>
+          <div class="stat-card"><span class="stat-icon" data-icon="check-circle"></span><dt>Tersedia</dt><dd id="rsAvailable">–</dd></div>
+          <div class="stat-card"><span class="stat-icon" data-icon="tag"></span><dt>Rata-rata hemat</dt><dd id="rsAvg">–</dd></div>
+          <div class="stat-card"><span class="stat-icon" data-icon="zap"></span><dt>Hemat terbesar</dt><dd id="rsMax">–</dd></div>
+        </dl>
+
+        <div class="admin-toolbar">
+          <label class="search-field"><span data-icon="search" data-size="18"></span><input type="search" id="rsSearch" placeholder="Cari produk atau kategori…" aria-label="Cari produk"></label>
+        </div>
+
+        <div class="panel table-panel">
+          <table class="data-table compare-table">
+            <thead><tr><th>Produk</th><th>Varian</th><th>Harga Publik</th><th>Harga Reseller</th><th>Hemat</th><th class="col-actions">Order</th></tr></thead>
+            <tbody id="rsRows"></tbody>
+          </table>
+          <div class="state-box" id="rsState" hidden></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="../js/reseller.js"></script>
+</body>
+</html>

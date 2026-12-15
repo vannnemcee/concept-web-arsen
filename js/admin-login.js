@@ -1,5 +1,5 @@
 import { hydrateIcons } from "./icons.js";
-import { mode, onAuthChange, login, logout, checkAdmin, friendlyError } from "./firebase-service.js";
+import { mode, onAuthChange, login, logout, resolveRole, friendlyError } from "./firebase-service.js";
 import { $ } from "./utils.js";
 
 hydrateIcons();
@@ -9,17 +9,21 @@ const btn = $("#loginBtn");
 const formError = $("#formError");
 let busy = false;
 
-if (mode === "demo") {
-  $("#configNotice").hidden = false;
-}
+if (mode === "demo") $("#configNotice").hidden = false;
 if (new URLSearchParams(location.search).has("denied")) $("#deniedNotice").hidden = false;
 
-// Sudah login sebagai admin -> langsung ke dashboard.
+/** Arahkan sesuai peran. Return peran (null = tidak berhak). */
+async function redirectByRole(user) {
+  const { role } = await resolveRole(user);
+  if (role === "admin") location.replace("dashboard.html");
+  else if (role === "reseller") location.replace("../reseller/dashboard.html");
+  return role;
+}
+
+// Sudah login -> langsung ke dashboard sesuai peran.
 onAuthChange(async (user) => {
   if (!user || busy) return;
-  try {
-    if (await checkAdmin(user)) location.replace("dashboard.html");
-  } catch (_) { /* biarkan di halaman login */ }
+  try { await redirectByRole(user); } catch (_) { /* tetap di halaman login */ }
 });
 
 function setError(id, message) {
@@ -41,12 +45,11 @@ form.addEventListener("submit", async (e) => {
   btn.textContent = "Memeriksa…";
   try {
     const user = await login(email, password);
-    if (!(await checkAdmin(user))) {
+    const role = await redirectByRole(user);
+    if (!role) {
       await logout();
-      formError.textContent = "Akun ini tidak memiliki hak akses admin.";
-      return;
+      formError.textContent = "Akun ini tidak terdaftar sebagai admin atau reseller aktif.";
     }
-    location.replace("dashboard.html");
   } catch (err) {
     formError.textContent = friendlyError(err);
   } finally {

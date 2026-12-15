@@ -65,6 +65,9 @@ Ringkasan aturan: pengunjung hanya `read` pada `products` & `settings`; hanya UI
 `products/{id}`: `name, category, price (number), stock (integer, 0 = habis), description, imageUrl, imagePath, status ("available" | "soldout"), createdAt, updatedAt`
 `settings/site`: `storeName, storeDescription, whatsappNumber, contactInformation {email, hours, address}`
 `admins/{uid}`: penanda hak admin (dibuat manual).
+`products` juga punya `variants` [{id,name,price}] (opsional; `price` = varian termurah).
+`resellerPrices/{productId}`: `{base, variants:{idVarian: harga}}` — **tidak publik** (hanya admin & reseller aktif).
+`resellers/{uid}`: `{name, email, active, createdAt}` — dibuat admin lewat menu Akun Reseller (password hanya di Firebase Auth).
 
 Perubahan admin langsung muncul di halaman pelanggan lewat listener realtime `onSnapshot` (tanpa refresh).
 

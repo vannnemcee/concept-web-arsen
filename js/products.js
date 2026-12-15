@@ -113,7 +113,7 @@ export function initCatalog({ onUpdate } = {}) {
           <h3 class="product-name">${escapeHtml(p.name)}</h3>
           <p class="product-desc">${escapeHtml(p.description)}</p>
           <div class="product-foot">
-            <span class="product-price">${formatRupiah(p.price)}</span>
+            <span class="price-wrap">${p.variants.length > 1 ? '<small class="price-from">Mulai dari</small>' : ""}<span class="product-price">${formatRupiah(p.price)}</span></span>
             <button type="button" class="btn btn-outline btn-sm" data-detail>Lihat Detail</button>
           </div>
         </div>
@@ -172,6 +172,7 @@ function createModal() {
         <span class="product-category" id="modalCategory"></span>
         <h2 id="modalTitle"></h2>
         <div class="modal-price" id="modalPrice"></div>
+        <div class="variant-list" id="modalVariants" role="group" aria-label="Pilih varian" hidden></div>
         <div id="modalStatus"></div>
         <p class="modal-desc" id="modalDesc"></p>
         <div class="modal-actions" id="modalActions"></div>
@@ -185,8 +186,19 @@ function createModal() {
   let current = null;
   let opener = null;
   let closeTimer;
+  let variantId = null; // varian yang sedang dipilih
+
+  const selectedVariant = (p) => p?.variants?.find((v) => v.id === variantId) || null;
 
   function fill(p) {
+    if (p.variants.length) { if (!p.variants.some((v) => v.id === variantId)) variantId = p.variants[0].id; }
+    else variantId = null;
+    const variant = selectedVariant(p);
+    const vBox = $("#modalVariants", el);
+    vBox.hidden = !p.variants.length;
+    vBox.innerHTML = p.variants
+      .map((v) => `<button type="button" class="chip variant-chip${v.id === variantId ? " is-active" : ""}" data-variant="${escapeHtml(v.id)}" aria-pressed="${v.id === variantId}"><span>${escapeHtml(v.name)}</span><small>${formatRupiah(v.price)}</small></button>`)
+      .join("");
     const img = $("#modalImage", el);
     const src = p.imageUrl || placeholderImage(p.name);
     if (img.getAttribute("src") !== src) { delete img.dataset.fallback; img.src = src; }
@@ -197,7 +209,7 @@ function createModal() {
     stockEl.textContent = p.status === "soldout" ? "Stok: Habis" : `Stok: ${p.stock}`;
     $("#modalCategory", el).textContent = p.category;
     $("#modalTitle", el).textContent = p.name;
-    $("#modalPrice", el).textContent = formatRupiah(p.price);
+    $("#modalPrice", el).textContent = formatRupiah(variant ? variant.price : p.price);
     $("#modalStatus", el).innerHTML = statusBadge(p.status);
     $("#modalDesc", el).textContent = p.description;
     $("#modalActions", el).innerHTML =
@@ -211,6 +223,7 @@ function createModal() {
 
   function open(product, trigger) {
     clearTimeout(closeTimer);
+    variantId = null;
     current = product.id;
     opener = trigger;
     fill(product);
@@ -241,9 +254,16 @@ function createModal() {
 
   el.addEventListener("click", (e) => {
     if (e.target.closest("[data-close]")) return close();
+    const chip = e.target.closest("[data-variant]");
+    if (chip) {
+      variantId = chip.dataset.variant;
+      const p = lastProduct();
+      if (p) fill(p);
+      return;
+    }
     if (e.target.closest("#buyBtn")) {
       const product = lastProduct();
-      if (product && !openCheckout(product)) toast("Nomor WhatsApp admin belum diatur.", "error");
+      if (product && !openCheckout(product, selectedVariant(product))) toast("Nomor WhatsApp admin belum diatur.", "error");
     }
   });
 

@@ -12,11 +12,19 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // Reseller aktif: ada dokumen /resellers/{uid} dengan active == true (dibuat admin).
+    function isReseller() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/resellers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/resellers/$(request.auth.uid)).data.active == true;
+    }
+
     function validProduct(d) {
       return d.name is string && d.name.size() >= 2 && d.name.size() <= 80
         && d.category is string && d.category.size() >= 2 && d.category.size() <= 40
         && d.price is number && d.price >= 0 && d.price <= 100000000
         && (!('stock' in d) || (d.stock is int && d.stock >= 0 && d.stock <= 100000))
+        && (!('variants' in d) || (d.variants is list && d.variants.size() <= 10))
         && d.description is string && d.description.size() <= 2000
         && d.imageUrl is string && d.imageUrl.size() <= 2000
         && d.status in ['available', 'soldout'];
@@ -40,6 +48,18 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin() && docId == 'site' && validSettings(request.resource.data);
       allow delete: if false;
+    }
+
+    // Harga reseller: TIDAK publik. Hanya admin & reseller aktif yang boleh membaca.
+    match /resellerPrices/{productId} {
+      allow read: if isAdmin() || isReseller();
+      allow write: if isAdmin();
+    }
+
+    // Akun reseller: admin kelola; reseller hanya membaca dokumen miliknya.
+    match /resellers/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow create, update, delete: if isAdmin();
     }
 
     // Admin hanya boleh membaca dokumen miliknya sendiri (untuk cek hak akses).

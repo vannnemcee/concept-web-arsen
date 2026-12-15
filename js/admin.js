@@ -1,32 +1,35 @@
 import { hydrateIcons } from "./icons.js";
 import {
-  mode, onAuthChange, checkAdmin, logout, subscribeProducts, subscribeSettings,
+  mode, onAuthChange, resolveRole, logout, subscribeProducts, subscribeSettings,
+  subscribeResellerPrices, saveResellerPrices,
   createProduct, updateProduct, removeProduct, saveSettings,
   uploadProductImage, deleteImage, validateImage, friendlyError,
 } from "./firebase-service.js";
 import { $, $$, escapeHtml, formatRupiah, placeholderImage, installImageFallback, toast, confirmDialog, debounce } from "./utils.js";
 import { normalizeNumber, isValidNumber } from "./whatsapp.js";
+import { initResellerAdmin } from "./admin-reseller.js";
 
 hydrateIcons();
 
 let products = [];
+let rprices = {};         // { productId: {base, variants:{id: harga}} }
 let editing = null;       // produk yang sedang diedit (null = tambah baru)
 let pendingFile = null;
 let started = false;
-let productsReady = false;
 let objectUrl = null;
 
 const redirectToLogin = (query = "") => location.replace("login.html" + query);
 
 /* ------------------------------------------------------------------ */
-/* Proteksi halaman: wajib login + terdaftar sebagai admin             */
+/* Proteksi halaman: wajib login + admin (reseller dialihkan)          */
 /* ------------------------------------------------------------------ */
 onAuthChange(async (user) => {
   if (!user) return redirectToLogin();
   if (started) return;
-  let isAdmin = false;
-  try { isAdmin = await checkAdmin(user); } catch (err) { console.error(err); }
-  if (!isAdmin) {
+  let role = null;
+  try { role = (await resolveRole(user)).role; } catch (err) { console.error(err); }
+  if (role === "reseller") return location.replace("../reseller/dashboard.html");
+  if (role !== "admin") {
     await logout();
     return redirectToLogin("?denied=1");
   }
@@ -47,7 +50,7 @@ $("#logoutBtn").addEventListener("click", async () => {
 /* ------------------------------------------------------------------ */
 /* Navigasi view + sidebar mobile                                      */
 /* ------------------------------------------------------------------ */
-const TITLES = { overview: "Dashboard", products: "Kelola Produk", settings: "Pengaturan" };
+const TITLES = { overview: "Dashboard", products: "Kelola Produk", rprices: "Harga Reseller", resellers: "Akun Reseller", settings: "Pengaturan" };
 function route() {
   const view = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "overview";
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
@@ -74,18 +77,18 @@ function startData() {
   subscribeProducts(
     (list) => {
       products = list.sort((a, b) => b.createdAt - a.createdAt);
-      productsReady = true;
       renderStats();
       renderRows();
       renderCategories();
     },
-    (err) => {
-      productsReady = true;
-      showTableState("alert-triangle", "Gagal memuat produk", friendlyError(err));
-    }
+    (err) => showTableState("alert-triangle", "Gagal memuat produk", friendlyError(err))
   );
+  subscribeResellerPrices((map) => { rprices = map; }, (err) => console.warn("Harga reseller tidak dapat dimuat", err));
   subscribeSettings(fillSettings, (err) => toast(friendlyError(err), "error"));
+  initResellerAdmin();
 }
+
+const priceLabel = (p) => (p.variants.length ? `Mulai ${formatRupiah(p.price)}` : formatRupiah(p.price));
 
 function renderStats() {
   const cats = new Set(products.map((p) => p.category)).size;
@@ -97,7 +100,7 @@ function renderStats() {
   const img = (p) => escapeHtml(p.imageUrl || placeholderImage(p.name));
   $("#recentList").innerHTML = products.length
     ? products.slice(0, 5).map((p) => `
-      <li><img class="thumb" src="${img(p)}" alt="${escapeHtml(p.name)}"><div class="grow"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.category)} · ${formatRupiah(p.price)}</span></div>
+      <li><img class="thumb" src="${img(p)}" alt="${escapeHtml(p.name)}"><div class="grow"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.category)} · ${priceLabel(p)}</span></div>
       <span class="status status-${p.status}">${p.status === "available" ? "Tersedia" : "Habis"}</span></li>`).join("")
     : '<li class="empty-line">Belum ada produk.</li>';
 }
@@ -125,8 +128,8 @@ function renderRows() {
   $("#adminState").hidden = true;
   rows.innerHTML = list.map((p) => `
     <tr data-id="${escapeHtml(p.id)}">
-      <td data-label="Produk"><div class="cell-product"><img class="thumb" src="${escapeHtml(p.imageUrl || placeholderImage(p.name))}" alt="${escapeHtml(p.name)}" loading="lazy"><strong>${escapeHtml(p.name)}</strong></div></td>
-      <td data-label="Harga">${formatRupiah(p.price)}</td>
+      <td data-label="Produk"><div class="cell-product"><img class="thumb" src="${escapeHtml(p.imageUrl || placeholderImage(p.name))}" alt="${escapeHtml(p.name)}" loading="lazy"><div class="cell-name"><strong>${escapeHtml(p.name)}</strong>${p.variants.length ? `<small class="muted">${p.variants.length} varian: ${escapeHtml(p.variants.map((v) => v.name).join(", "))}</small>` : ""}</div></div></td>
+      <td data-label="Harga">${priceLabel(p)}</td>
       <td data-label="Kategori">${escapeHtml(p.category)}</td>
       <td data-label="Stok">${p.stock ?? "–"}</td>
       <td data-label="Status"><span class="status status-${p.status}">${p.status === "available" ? "Tersedia" : "Habis"}</span></td>
@@ -170,7 +173,11 @@ function renderCategories() {
 /* ------------------------------------------------------------------ */
 const modal = $("#formModal");
 const form = $("#productForm");
-const F = { name: $("#fName"), category: $("#fCategory"), price: $("#fPrice"), stock: $("#fStock"), status: $("#fStatus"), desc: $("#fDesc"), file: $("#fImageFile"), url: $("#fImageUrl"), preview: $("#imgPreview") };
+const F = {
+  name: $("#fName"), category: $("#fCategory"), price: $("#fPrice"), resellerPrice: $("#fResellerPrice"),
+  stock: $("#fStock"), status: $("#fStatus"), desc: $("#fDesc"), file: $("#fImageFile"), url: $("#fImageUrl"), preview: $("#imgPreview"),
+};
+const variantRows = $("#variantRows");
 installImageFallback(form);
 let closeTimer;
 
@@ -189,17 +196,83 @@ function updatePreview() {
   F.preview.src = src || placeholderImage(F.name.value || "A");
 }
 
+/* ----- Editor varian ----- */
+const newVid = () => "v" + Math.random().toString(36).slice(2, 8);
+
+function addVariantRow(v = {}) {
+  const row = document.createElement("div");
+  row.className = "variant-row";
+  row.dataset.vid = v.id || newVid();
+  row.innerHTML = `
+    <input class="input v-name" maxlength="30" placeholder="mis. 7 Hari" aria-label="Nama varian">
+    <input class="input v-price" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="Harga" aria-label="Harga varian">
+    <input class="input v-reseller" type="number" min="0" max="100000000" step="1" inputmode="numeric" placeholder="Reseller" aria-label="Harga reseller varian">
+    <button type="button" class="icon-btn sm danger" data-remove-variant aria-label="Hapus varian"><span data-icon="trash" data-size="16"></span></button>`;
+  $(".v-name", row).value = v.name ?? "";
+  $(".v-price", row).value = v.price ?? "";
+  $(".v-reseller", row).value = v.resellerPrice ?? "";
+  variantRows.append(row);
+  hydrateIcons(row);
+  syncVariantMode();
+}
+
+function readVariants() {
+  return $$(".variant-row", variantRows).map((row) => ({
+    id: row.dataset.vid,
+    name: $(".v-name", row).value.trim(),
+    priceRaw: $(".v-price", row).value,
+    resellerRaw: $(".v-reseller", row).value,
+  }));
+}
+
+/** Bila ada varian: harga dasar & harga reseller dasar dinonaktifkan (otomatis dari varian). */
+function syncVariantMode() {
+  const vs = readVariants();
+  const has = vs.length > 0;
+  $("#variantHead").hidden = !has;
+  F.price.disabled = has;
+  F.resellerPrice.disabled = has;
+  if (has) {
+    const prices = vs.map((v) => Number(v.priceRaw)).filter((n) => v_ok(n));
+    F.price.value = prices.length ? Math.min(...prices) : "";
+    F.resellerPrice.value = "";
+  }
+}
+const v_ok = (n) => Number.isFinite(n) && n >= 0;
+
+$("#addVariantBtn").addEventListener("click", () => {
+  if (variantRows.children.length >= 10) return toast("Maksimal 10 varian per produk.", "error");
+  addVariantRow();
+  $$(".v-name", variantRows).at(-1)?.focus();
+});
+variantRows.addEventListener("click", (e) => {
+  if (e.target.closest("[data-remove-variant]")) {
+    e.target.closest(".variant-row").remove();
+    syncVariantMode();
+  }
+});
+variantRows.addEventListener("input", debounce(syncVariantMode, 200));
+
 function openForm(product = null) {
   editing = product;
   pendingFile = null;
   if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
   form.reset();
+  variantRows.innerHTML = "";
   clearErrors();
   $("#formTitle").textContent = product ? "Edit Produk" : "Tambah Produk";
   if (product) {
-    F.name.value = product.name; F.category.value = product.category; F.price.value = product.price; F.stock.value = product.stock ?? "";
+    const rp = rprices[product.id] || { base: null, variants: {} };
+    F.name.value = product.name; F.category.value = product.category; F.stock.value = product.stock ?? "";
     F.status.value = product.status; F.desc.value = product.description; F.url.value = product.imageUrl.startsWith("data:") ? "" : product.imageUrl;
+    if (product.variants.length) {
+      product.variants.forEach((v) => addVariantRow({ ...v, resellerPrice: rp.variants?.[v.id] ?? "" }));
+    } else {
+      F.price.value = product.price;
+      F.resellerPrice.value = rp.base ?? "";
+    }
   }
+  syncVariantMode();
   updatePreview();
   clearTimeout(closeTimer);
   modal.hidden = false;
@@ -238,28 +311,57 @@ F.stock.addEventListener("input", () => {
 });
 F.name.addEventListener("input", debounce(() => { if (!pendingFile && !F.url.value.trim()) updatePreview(); }, 300));
 
+const isMoney = (raw) => raw !== "" && Number.isInteger(Number(raw)) && Number(raw) >= 0 && Number(raw) <= 100000000;
+
+/** Validasi + kumpulkan data. Return {errors, variants, base}. */
 function validateProduct() {
   const errors = {};
   const name = F.name.value.trim(), category = F.category.value.trim(), desc = F.desc.value.trim(), url = F.url.value.trim();
-  const price = Number(F.price.value);
   const stock = Number(F.stock.value);
   if (F.stock.value === "" || !Number.isInteger(stock) || stock < 0 || stock > 100000) errors.fStock = "Stok harus bilangan bulat 0 – 100.000.";
   if (name.length < 2 || name.length > 80) errors.fName = "Nama produk 2–80 karakter.";
   if (category.length < 2 || category.length > 40) errors.fCategory = "Kategori 2–40 karakter.";
-  if (F.price.value === "" || !Number.isInteger(price) || price < 0 || price > 100000000) errors.fPrice = "Harga harus bilangan bulat 0 – 100.000.000.";
   if (desc.length < 5) errors.fDesc = "Deskripsi minimal 5 karakter.";
   if (url) {
     try { if (!/^https?:$/.test(new URL(url).protocol)) throw 0; } catch { errors.fImageUrl = "URL harus diawali http:// atau https://"; }
   }
-  return errors;
+
+  const raw = readVariants();
+  const variants = [];
+  if (raw.length) {
+    const names = new Set();
+    for (const v of raw) {
+      if (v.name.length < 1 || v.name.length > 30) { errors.fVariants = "Nama varian wajib diisi (maks. 30 karakter)."; break; }
+      if (names.has(v.name.toLowerCase())) { errors.fVariants = `Nama varian “${v.name}” duplikat.`; break; }
+      names.add(v.name.toLowerCase());
+      if (!isMoney(v.priceRaw)) { errors.fVariants = `Harga varian “${v.name}” harus bilangan bulat 0 – 100.000.000.`; break; }
+      const price = Number(v.priceRaw);
+      let reseller = null;
+      if (v.resellerRaw !== "") {
+        if (!isMoney(v.resellerRaw)) { errors.fVariants = `Harga reseller “${v.name}” tidak valid.`; break; }
+        reseller = Number(v.resellerRaw);
+        if (reseller > price) { errors.fVariants = `Harga reseller “${v.name}” tidak boleh lebih tinggi dari harga publik.`; break; }
+      }
+      variants.push({ id: v.id, name: v.name, price, resellerPrice: reseller });
+    }
+    return { errors, variants, base: null };
+  }
+  if (!isMoney(F.price.value)) errors.fPrice = "Harga harus bilangan bulat 0 – 100.000.000.";
+  let base = null;
+  if (F.resellerPrice.value !== "") {
+    if (!isMoney(F.resellerPrice.value)) errors.fResellerPrice = "Harga reseller tidak valid.";
+    else if (!errors.fPrice && Number(F.resellerPrice.value) > Number(F.price.value)) errors.fResellerPrice = "Harga reseller tidak boleh lebih tinggi dari harga publik.";
+    else base = Number(F.resellerPrice.value);
+  }
+  return { errors, variants, base };
 }
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearErrors();
-  const errors = validateProduct();
+  const { errors, variants, base } = validateProduct();
   Object.entries(errors).forEach(([id, msg]) => setFieldError(id, msg));
-  if (Object.keys(errors).length) { form.querySelector(".is-invalid")?.focus(); return; }
+  if (Object.keys(errors).length) { form.querySelector(".is-invalid, .field-error:not(:empty)")?.scrollIntoView({ block: "center" }); return; }
 
   const btn = $("#saveProductBtn");
   btn.disabled = true;
@@ -280,12 +382,23 @@ form.addEventListener("submit", async (e) => {
       imagePath = "";
     }
     const stock = Number(F.stock.value);
+    const publicVariants = variants.map(({ id, name, price }) => ({ id, name, price }));
     const payload = {
-      name: F.name.value.trim(), category: F.category.value.trim(), price: Number(F.price.value), stock,
+      name: F.name.value.trim(), category: F.category.value.trim(),
+      price: publicVariants.length ? Math.min(...publicVariants.map((v) => v.price)) : Number(F.price.value),
+      variants: publicVariants, stock,
       description: F.desc.value.trim(), status: stock === 0 ? "soldout" : F.status.value, imageUrl, imagePath,
     };
-    if (editing) await updateProduct(editing.id, payload);
-    else await createProduct(payload);
+    let id = editing?.id;
+    if (editing) await updateProduct(id, payload);
+    else id = await createProduct(payload);
+
+    // Harga reseller disimpan di koleksi terpisah (tidak publik)
+    const rVariants = {};
+    variants.forEach((v) => { if (v.resellerPrice !== null) rVariants[v.id] = v.resellerPrice; });
+    if (editing || base !== null || Object.keys(rVariants).length) {
+      await saveResellerPrices(id, { base, variants: rVariants });
+    }
     if (oldPath) deleteImage(oldPath);
     toast(editing ? "Produk berhasil diperbarui." : "Produk berhasil ditambahkan.", "success");
     closeForm();
