@@ -7,6 +7,7 @@ import { $, $$, toast } from "./utils.js";
 import { initAnimations, countTo } from "./animations.js";
 import { initBackground } from "./background.js";
 import { initRouter } from "./router.js";
+import { initBottomNav } from "./bottom-nav.js";
 import { PROFILE } from "./site-config.js";
 import { icon } from "./icons.js";
 import { escapeHtml } from "./utils.js";
@@ -15,6 +16,7 @@ hydrateIcons();
 initAnimations();
 initBackground();
 initRouter();
+initBottomNav();
 
 /* ---------- Mode demo banner ---------- */
 if (mode === "demo") $("#demoBanner")?.removeAttribute("hidden");

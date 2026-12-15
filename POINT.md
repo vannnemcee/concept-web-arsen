@@ -18,7 +18,7 @@ css/style.css · responsive.css · admin.css
 js/
   firebase-config.js   Config Firebase (masih YOUR_...), DEFAULT_SETTINGS, DEMO_ADMIN {admin@arsen.local / arsen123}
   firebase-service.js  SEMUA akses data (Firestore/Auth/Storage) + MODE DEMO lokal (localStorage)
-  main.js · router.js · products.js · whatsapp.js · utils.js · icons.js · state.js
+  main.js · router.js · bottom-nav.js · products.js · whatsapp.js · utils.js · icons.js · state.js
   theme.js · animations.js · background.js · site-config.js (PROFILE pembuat)
   admin.js · admin-reseller.js · admin-login.js · reseller.js
 firestore.rules · storage.rules · firebase.json · README.md
@@ -58,3 +58,7 @@ firestore.rules · storage.rules · firebase.json · README.md
 - Terminal sering gagal ("no such directory") karena folder dipindah; edit file lewat tool edit/write dengan path absolut baru. `node --check` untuk semua `js/*.js` sudah LOLOS (dijalankan lewat tool run_workflow + Python subprocess, karena shell biasa gagal) — tapi itu hanya cek sintaks, bukan uji fungsi.
 - Pesan WhatsApp produk: format wajib dari spesifikasi ("Halo Arsen Store! … Nama Produk … [Varian] … Harga … Apakah produk tersebut masih tersedia? Terima kasih.").
 - Prinsip: jangan klaim fitur berfungsi bila belum diuji; jangan simpan secret di frontend; jangan buat login hardcoded kecuali akun sementara yang diminta user dan diberi label jelas.
+
+## 8. LOG PER CHAT (tambahkan entri baru di bawah setiap chat)
+- **Chat awal–akhir (sebelum log ini):** seluruh poin di bagian 1–7 (toko, katalog, stok, varian, admin, reseller, login sementara, About, router JS, bottom-nav mobile, animasi, background).
+- **Chat: bottom-nav bisa digeser** — Indikator putih di navigasi bawah mobile kini `.nav-pill` yang bergeser halus saat tab diklik, dan bisa **digeser (drag) kiri-kanan**; saat dilepas baru pindah ke halaman tab terdekat (klik biasa tetap langsung pindah, pill ikut bergeser). File: `js/bottom-nav.js` (baru, dipanggil di `main.js`), CSS di `css/responsive.css` (`.nav-pill`, `.is-dragging`, `.is-preview`). Status: sintaks dicek; BELUM diuji di browser/HP. Catatan: file ini (POINT.md) = pengganti RINGKASAN-CHAT.md; setiap chat baru tambahkan entri log di sini.

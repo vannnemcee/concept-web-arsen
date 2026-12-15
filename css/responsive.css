@@ -28,11 +28,13 @@
   .bottom-nav {
     position: fixed; z-index: 90; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
     border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow-md);
   }
   .bottom-nav a {
+    position: relative; z-index: 1; -webkit-user-drag: none;
     display: grid; justify-items: center; gap: 3px; padding: 8px 4px; min-height: 52px;
     border-radius: 16px; color: var(--secondary); -webkit-tap-highlight-color: transparent;
     transition: background-color 0.25s, color 0.25s, transform 0.2s var(--ease);
@@ -40,7 +42,19 @@
   .bottom-nav small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.01em; }
   .bottom-nav a [data-icon] { display: inline-flex; transition: transform 0.3s var(--ease); }
   .bottom-nav a:active { transform: scale(0.94); }
-  .bottom-nav a.is-active { background: var(--primary); color: var(--on-primary); }
+  /* Indikator putih yang bergeser (bisa digeser/drag kiri-kanan) */
+  .nav-pill {
+    position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0; width: var(--w, 0px);
+    transform: translateX(var(--x, 0px)); border-radius: 16px; background: var(--primary); pointer-events: none;
+    transition: transform 0.45s var(--ease), width 0.45s var(--ease);
+  }
+  .bottom-nav.is-init .nav-pill, .bottom-nav.is-dragging .nav-pill { transition: none; }
+  .bottom-nav:not(.has-pill) a.is-active { background: var(--primary); color: var(--on-primary); }
+  .bottom-nav.has-pill a.is-active { color: var(--on-primary); }
+  .bottom-nav.is-dragging { cursor: grabbing; }
+  .bottom-nav.is-dragging a.is-active:not(.is-preview) { color: var(--secondary); }
+  .bottom-nav.is-dragging a.is-preview { color: var(--on-primary); }
+  .bottom-nav.is-dragging a.is-preview [data-icon] { transform: translateY(-1px) scale(1.12); }
   .bottom-nav a.is-active [data-icon] { transform: translateY(-1px) scale(1.12); }
   body:has(.bottom-nav) .toast-host { bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
 
